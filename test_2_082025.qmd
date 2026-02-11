@@ -1,0 +1,457 @@
+---
+title: "Categorical Data Analysis: Independence and Homogeneity"
+author: "<br><br><span style='font-size:25px;'><strong>Lesley Chapman Hannah, Ph.D., M.S.</strong></span><br>College of Graduate Studies<br>Northeast Ohio Medical University"
+format:
+  revealjs:
+    theme: simple
+    slide-number: true
+   # incremental: true
+    chalkboard: true
+    transition: fade
+    navigation-mode: linear
+execute:
+  echo: true
+  warning: false
+  message: false
+  freeze: auto
+---
+
+``` {r}
+#| label: setup
+#| include: false
+
+set.seed(29)
+
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(broom)
+  library(scales)
+})
+
+theme_set(theme_minimal(base_size = 18))
+options(dplyr.summarise.inform = FALSE)
+```
+
+### Independence and homogeneity in clinical and biomedical research
+
+- goal of statistical tests in biomedical science is to determine whether biological
+or clinical outcomes differ across groups
+
+Examples:
+
+-   Does a treatment change survival probability?
+-   Does a mutation alter disease risk?
+-   Does an exposure affect complication rates?
+
+- each question evaluates whether outcome probabilities differ across groups which is fundamentally when considering independence or homogeneity
+
+------------------------------------------------------------------------
+
+### Independence: Definition
+<div style="font-size:0.7em">
+
+probability structure of the outcome does not change across groups
+
+joint probability: 
+
+  - mathematical summary to show that outcome distribution does not change across
+  - distribution of the outcome is identical across groups
+  - joint probability structure separates into two independent components
+   groups
+$$
+P(Y,X)=P(Y)P(X)
+$$
+</div>
+
+---
+
+
+### Independence helps determine whether variables are biologically related
+<div style="font-size:0.7em">
+- independence evaluates whether outcome probability depends on exposure
+- two categorical variables are independent if the probability distribution of one does not change conditional on the other
+- for two categorical variables to be independent one variable provides no information about the other
+
+Example:
+
+Is survival independent of mutation status?
+
+If independent mutation does not influence survival probability:
+
+$$
+P(survival \mid mutation) = P(survival)
+$$
+
+
+If not independent:
+
+- mutation alters survival probability indicating a possible biologically meaningful relationship
+</div>
+------------------------------------------------------------------------
+
+### Independence: Role in Biomedical Research
+<div style="font-size:0.7em">
+
+- Independence defines whether a biological variable affects an outcome
+
+Example:
+Determine whether a mutation affects survivaln where
+
+Y = survival outcome
+X = mutation status
+
+Independence means: $P(Y∣X)=P(Y)$
+
+- mutation status does affect survival: probability of survival is the same regardless of mutation status
+
+When independence does not hold: $P(Y∣X) \neq P(Y)$  
+
+- mutation influences disease progression: survival probability depends on mutation status
+</div>
+---
+
+### Independence: Role in Biomedical Research
+<div style="font-size:0.7em">
+
+- Independence determines whether treatments have an effect
+
+Example:
+Provide evidence for whether an intervention tested within a clinical changes the probability of an outcome.
+
+Y = treatment response
+
+X = treatment group
+
+Independence means: $P(response∣treatment)=P(response)$
+
+- treatment has no effect: response probability is identical in treatment and control groups
+
+When independence does not hold: $P(response∣treatment) \neq P(response)$  
+
+- treatment changes response probability
+</div>
+---
+
+### Independence: Role in Biomedical Research
+<div style="font-size:0.7em">
+
+- Independence provides support for the null hypothesis in most biomedical tests
+
+  - most biomedical hypothesis tests evaluate independence
+  - if independence is rejected, you have statistical evidence of association
+
+- Independence helps define the probability model used for inference
+
+Review: contingency tables estimate joint probabilities: $P(Y=i,X=j)$
+
+  - Here independence implies: $P(Y=i,X=j)=P(Y=i)P(X=j)$
+  - A statistical test would compare:
+    - observed counts vs counts predicted under independence
+    - if observed data strongly deviate from independence, the independence model is rejected
+</div>
+---
+
+## Independence: Code Example
+<div style="font-size:0.7em">
+
+**Scientific Task**:  Determine whether survival is independent of TP53 mutation status in a cohort of patients with aggressive lymphoma.
+
+**Statistical Question**: Is survival independent of TP53 mutation status?
+
+Where:
+
+Y= Survival status (Alive, Deceased)
+
+X= TP53 mutation status (Mutated, Wildtype)
+
+```{r, echo=FALSE}
+library(tidyverse)
+
+# Biomedical contingency table
+dat <- tibble(
+  mutation = c("Mutated", "Mutated", "Wildtype", "Wildtype"),
+  survival = c("Alive", "Deceased", "Alive", "Deceased"),
+  count    = c(12, 28, 35, 25)
+)
+```
+
+```{r}
+dat
+```
+</div>
+---
+
+## Independence: Code Example
+<div style="font-size:0.7em">
+Test independence
+
+1. construct contingency matrix from data
+
+```{r}
+table_matrix <- dat |>
+  pivot_wider(
+    names_from = survival,
+    values_from = count
+  ) |>
+  column_to_rownames("mutation") |>
+  as.matrix()
+
+table_matrix
+
+```
+
+</div>
+
+---
+
+## Independence: Code Example
+<div style="font-size:0.7em">
+
+Perform chi-square test of independence
+
+2. test the null hypothesis: $H_0:P(Y∣X)=P(Y)$
+
+```{r}
+chisq.test(table_matrix)
+
+```
+
+
+Results interpretation:
+
+- p-value = 0.009978, reject independence
+- survival probability depends on TP53 mutation status
+- mutation status is biologically associated with survival
+
+</div>
+
+---
+
+## Homogeneity 
+
+---
+
+## Homogeneity: Definition
+<div style="font-size:0.7em">
+- **homogeneity**: probability distribution of a categorical outcome is identical across multiple populations or groups
+- measure that evaluates whether outcome probabilities differ across populations
+- **homogeneity** has the following assumptions which helps it define a single shared probability distribution across groups:
+  - each group has the same underlying probability structure
+  - outcome distribution does not vary across populations 
+  - comparing distributions of a categorical variable across different populations or treatments
+  - any observed differences in sample proportions arise from random sampling variation, not true biological or population differences
+
+
+</div>
+------------------------------------------------------------------------
+
+## Homogeneity: Definition
+<div style="font-size:0.7em">
+
+
+For outcome Y and group indicator X for all outcome categories i, the null hypothesis is defined as:
+
+$$
+H_0 = P(Y=i∣X=1)=P(Y=i∣X=2)=⋯=P(Y=i∣X=k)
+$$
+
+Alternative hypothesis:
+
+$H_A$:At least one group has a different outcome distribution
+
+</div>
+------------------------------------------------------------------------
+
+## Homogeneity: Role in Biomedical Research
+<div style="font-size:0.7em">
+
+- defines whether populations differ biologically or clinically
+
+Example: compare treatment and control groups
+
+Y = treatment response
+X = population group (Control, Drug)
+
+Homogeneity means: $P(Y=i∣X=1)=P(Y=i∣X=2)$
+
+- response probability is identical across populations
+- treatment does not change outcome probability
+
+When homogeneity does not hold: $P(Y=i∣X=1) \neq P(Y=i∣X=2)$
+
+- treatment alters outcome probability
+
+</div>
+------------------------------------------------------------------------
+
+## Homogeneity: Role in Biomedical Research
+<div style="font-size:0.7em">
+
+- provides support for null hypothesis 
+
+Example: clinical trials
+
+- primary goal of clinical trials is to evaluate whether treatments change outcomes
+
+- null hypothesis for homogeneity: $P(response∣Drug)=P(response∣Control)$
+  - outcome probabilities are identical across treatment groups
+  - if null hypothesis holds: treatment provides no benefit
+  - if null hypothesis is violated: treatment affects biological or clinical outcomes
+  
+</div>
+------------------------------------------------------------------------
+
+### Homogeneity: Role in Biomedical Research
+<div style="font-size:0.55em">
+
+Homogeneity determines whether population differences exist:
+
+- biomedical research questions often involve comparing populations:
+  - Do cancer subtypes differ in survival probability?
+  - Do hospitals differ in complication rates?
+- homogeneity means outcome probabilities are identical across populations and violation of homogeneity indicates population differences
+
+Homogeneity reflects whether the underlying biological processes differ:
+
+- each population has its own probability distribution: $P(Y=i∣G=j)$ and homogeneity means these distributions are identical
+- violation of homogeneity means biological or clinical processes differ across populations
+  
+  Examples:
+  - treatment changes disease progression
+  - mutation alters disease risk
+</div>
+
+------------------------------------------------------------------------
+
+## Biomedical homogeneity example
+<div style="font-size:0.7em">
+
+**Scenario**
+
+Phase II oncology trial comparing Control vs Drug where response is categorical:
+
+Y: response category = {Complete Response [CR], Partial Response [PR], No Response}
+
+X: population group = {Control, Drug}
+
+Homogeneity question:
+
+$H_0: P(Y=i∣X=Control)=P(Y=i∣X=Drug)$ for all *i*
+
+- homogeneity assumption: each population shares a single response distribution
+- under $H_0$: each group’s conditional probabilities match
+
+</div>
+
+------------------------------------------------------------------------
+
+
+## Biomedical homogeneity example
+<div style="font-size:0.7em">
+
+Data Overview:
+```{r}
+trial <- tibble(
+  group    = c("Control","Control","Control",  "Drug","Drug","Drug"),
+  response = c("CR","PR","No Response",        "CR","PR","No Response"),
+  n        = c(6,   14,   40,                 14,  20,   26)
+)
+
+trial
+```
+
+
+</div>
+
+----------------------
+
+
+## Biomedical homogeneity example
+<div style="font-size:0.7em">
+
+Visualize Homogeneity:
+
+- homogeneity true: distributions look the same across groups
+- homogeneity false: distributions differ across groups
+
+```{r, echo=FALSE}
+cond_probs <- trial %>%
+  group_by(group) %>%
+  mutate(
+    group_total = sum(n),
+    p_y_given_x = n / group_total
+  ) %>%
+  ungroup()
+
+plot <- cond_probs %>%
+  ggplot(aes(x = group, y = p_y_given_x, fill = response)) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = percent_format()) +
+  labs(
+    title = "Outcome probabilities by population group",
+    subtitle = "Note: Homogeneity means \n stacked proportions \n are identical across groups",
+    x = "Group (population)",
+    y = "P(Response category | Group)"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title    = element_text(size = 12),
+    plot.subtitle = element_text(size = 10),
+    axis.title.x  = element_text(size = 10),
+    axis.title.y  = element_text(size = 10),
+    axis.text.x   = element_text(size = 9),
+    axis.text.y   = element_text(size = 9),
+    legend.title  = element_text(size = 10),
+    legend.text   = element_text(size = 9)
+  )
+
+```
+
+```{r}
+#| fig-width: 5
+#| fig-height: 3
+#| out-width: "60%"
+
+plot
+```
+
+</div>
+
+----------------------
+
+### Biomedical homogeneity example
+<div style="font-size:0.55em">
+
+- construct contingency table for inference
+
+```{r, echo=FALSE}
+tab <- trial %>%
+  pivot_wider(names_from = response, values_from = n) %>%
+  column_to_rownames("group") %>%
+  as.matrix()
+
+```
+
+```{r}
+
+tab
+```
+
+- run chi-square test of homogeneity
+- note: same test used for independence but we're comparing populations
+
+```{r}
+chi <- suppressWarnings(chisq.test(tab, correct = FALSE))
+chi
+```
+
+
+- chi-square test compares:
+  - observed counts in each group vs expected counts under a shared pooled response distribution (homogeneity)
+  - p-value = 0.02694
+    - reject homogeneity 
+    - at least one population has a different outcome distribution (treatment changes the response profile)
+</div>
+
+----------------------
+
